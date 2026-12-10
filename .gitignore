@@ -1,0 +1,9 @@
+# Footage and anything derived from it stays local: CCTV frames are not ours to publish.
+data/
+out/
+*.mp4
+*.avi
+*.mkv
+__pycache__/
+*.pyc
+.venv/

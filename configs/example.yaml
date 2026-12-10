@@ -1,0 +1,31 @@
+# Site config for `python -m occplan run configs/example.yaml`.
+# Paths are relative to this file.
+name: Example motorway camera
+image: ../data/my_site/background.jpg   # an empty-road frame; a median of many frames removes traffic
+out_dir: ../data/my_site/out
+
+# Polygon (image pixels) around ONE carriageway, covering its lane markings.
+# Keep it off arrows, chevrons and gore markings.
+roi: [[505, 470], [760, 450], [1590, 900], [700, 900]]
+
+lane_width: 3.6          # metres; this sets the scale of everything
+dashes_aligned: true     # dashes of neighbouring lane lines start side by side
+# dash_period: 12.0      # or give the dash period (dash + gap) in metres instead
+
+count_zone: [30, 120]    # metres along the road from the pole
+snapshots: 150           # random traffic instants per scenario
+
+# Lanes from left to right: how much heavier than average each lane's truck share is.
+heavy_lane_weight: [2.0, 1.2, 0.6, 0.2]
+
+# Traffic mix (shares) and scenarios. Omit to use the defaults in occplan/.
+# mix: {car: 40, pickup: 25, pickup_cage: 3, van: 7, bus: 2, truck6: 6, truck10: 7, semi: 7, full_trailer: 3}
+# scenarios:
+#   - {name: free,  density: 18,  min_gap: 15,  label: free flow}
+#   - {name: jam,   density: 110, min_gap: 1.5, label: jam}
+
+what_if_heights: [8, 10, 12, 15, 18]
+
+# Things that never move and block the view (poles, trees, signs), as image polygons.
+occluders:
+  - [[1385, 0], [1432, 0], [1407, 715], [1383, 715]]
