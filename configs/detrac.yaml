@@ -1,0 +1,21 @@
+# UA-DETRAC training sequences used to check the planner (scripts/validate_detrac.py).
+# Chosen from the 60 training sequences: daytime, the camera looks along the road.
+# Frames and annotations are not in this repo: fetch them with scripts/fetch_detrac.py.
+#
+# The camera is solved from the annotated cars (occplan.carcal), so nothing is drawn or
+# measured by hand. lane_width only sets how far apart two lanes must be to count as two;
+# 3.5 m is a common Chinese urban lane.
+
+defaults: &defaults
+  lane_width: 3.5
+
+sites:
+  - {<<: *defaults, name: A, sequences: [MVI_20032, MVI_20033, MVI_20034, MVI_20035]}
+  - {<<: *defaults, name: B, sequences: [MVI_20051, MVI_20052, MVI_20061, MVI_20062, MVI_20063, MVI_20064, MVI_20065]}
+  - {<<: *defaults, name: C, sequences: [MVI_39761, MVI_39771]}
+  - {<<: *defaults, name: D, sequences: [MVI_40131, MVI_40141]}
+  - {<<: *defaults, name: E, sequences: [MVI_40191, MVI_40192]}
+  - {<<: *defaults, name: F, sequences: [MVI_40201, MVI_40204]}
+  - {<<: *defaults, name: G, sequences: [MVI_40241, MVI_40243, MVI_40244]}
+  - {<<: *defaults, name: H, sequences: [MVI_40962, MVI_40963]}
+  - {<<: *defaults, name: I, sequences: [MVI_63521, MVI_63525]}

@@ -29,11 +29,19 @@ class Mark:
         self.pixels = pixels
 
 
-def find_marks(img, roi, min_area=20, v_min=185, s_max=45, solid_min_len=150):
+def find_marks(img, roi, min_area=20, v_min=185, s_max=45, solid_min_len=150, contrast=None):
     """White marks inside the polygon. Short marks cut by the polygon or the frame edge are dropped:
-    their cut end would lie about where the dash ends."""
+    their cut end would lie about where the dash ends.
+
+    By default a mark is any pixel brighter than v_min. With `contrast`, it is any pixel at least
+    that much brighter than the road around it (white top-hat), for dull or wet roads."""
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
-    white = ((hsv[..., 2] >= v_min) & (hsv[..., 1] <= s_max)).astype(np.uint8)
+    if contrast is None:
+        bright = hsv[..., 2] >= v_min
+    else:
+        tophat = cv2.morphologyEx(hsv[..., 2], cv2.MORPH_TOPHAT, np.ones((15, 15), np.uint8))
+        bright = tophat >= contrast
+    white = (bright & (hsv[..., 1] <= s_max)).astype(np.uint8)
     mask = np.zeros_like(white)
     cv2.fillPoly(mask, [np.asarray(roi, np.int32)], 1)
     white &= mask
@@ -138,7 +146,7 @@ class Calibration:
 
 
 def calibrate(img, roi, lane_width, dash_period=None, dashes_aligned=True, solid_min_len=150, min_dashes=3,
-              max_shift=2):
+              max_shift=2, mark_options=None):
     """Returns a Calibration.
 
     Dashed lines are taken as neighbouring lane lines, one lane width apart, left to right.
@@ -148,11 +156,13 @@ def calibrate(img, roi, lane_width, dash_period=None, dashes_aligned=True, solid
     dashes of one lane line are shifted along the road against the next). Close it with either
     dashes_aligned (dashes of neighbouring lines start side by side, as on most Thai motorways)
     or a known dash_period in metres.
+
+    mark_options go to find_marks, e.g. {"contrast": 15, "s_max": 80} for dull or wet roads.
     """
     if not dashes_aligned and dash_period is None:
         raise ValueError("give dash_period or set dashes_aligned: focal length is not observable otherwise")
     h_img, w_img = img.shape[:2]
-    marks = find_marks(img, roi, solid_min_len=solid_min_len)
+    marks = find_marks(img, roi, solid_min_len=solid_min_len, **(mark_options or {}))
     vp, keep = vanishing_point(marks)
     marks = [m for m, ok in zip(marks, keep) if ok]
     groups = group_lines(marks, vp)

@@ -63,20 +63,32 @@ def lane_mixes(mix, n_lanes, heavy_lane_weight):
     return kinds, out
 
 
-def snapshot(rng, lane_x, y_range, scenario, mix, heavy_lane_weight=(2.0, 1.2, 0.6, 0.2), sway=0.25):
-    """One instant of traffic. lane_x: centre X of each lane, left to right."""
+def snapshot(rng, lane_x, y_range, scenario, mix, heavy_lane_weight=(2.0, 1.2, 0.6, 0.2), sway=0.25,
+             lane_mix=None, lane_density=None):
+    """One instant of traffic. lane_x: centre X of each lane, left to right.
+
+    When traffic has been measured, lane_mix (one {kind: share} per lane) and lane_density
+    (vehicles per km, per lane) replace mix + heavy_lane_weight and scenario.density.
+    sway is the sideways spread (sd, metres) of vehicles about the lane centre.
+    """
     kinds, probs = lane_mixes(mix, len(lane_x), heavy_lane_weight)
-    spacing = 1000.0 / scenario.density
+    if lane_mix is not None:
+        probs = [np.array([m.get(k, 0.0) for k in kinds], float) for m in lane_mix]
+        probs = [p / p.sum() if p.sum() > 0 else np.full(len(kinds), 1.0 / len(kinds)) for p in probs]
     y_lo, y_hi = y_range
     vehicles, vid = [], 1
     for lane, x in enumerate(lane_x):
+        density = lane_density[lane] if lane_density is not None else scenario.density
+        if density <= 0:
+            continue
+        spacing = 1000.0 / density
         mean_len = sum(p * VEHICLES[k]["l"] for k, p in zip(kinds, probs[lane]))
         extra = max(spacing - mean_len - scenario.min_gap, 0.5)
         y = y_lo - 40.0 + rng.uniform(0, spacing)  # start behind the zone so it fills evenly
         while y < y_hi + 40.0:
             kind = kinds[rng.choice(len(kinds), p=probs[lane])]
             spec = VEHICLES[kind]
-            cx = x + float(np.clip(rng.normal(0, sway), -0.5, 0.5))
+            cx = x + float(np.clip(rng.normal(0, sway), -2 * sway, 2 * sway))
             vehicles.append(Vehicle(vid, kind, lane, cx, y + spec["l"] / 2, spec))
             vid += 1
             y += spec["l"] + scenario.min_gap + rng.exponential(extra)
